@@ -531,18 +531,21 @@ int r0gdb_rik_probe(void)
     regs.rax = 0x2222;
     run_in_kernel_rop(&regs, td_chain);
     klog_printf("kstuff-ng: RIK7b td_chain ROP return ok rax=0x%lx\n", (unsigned long)regs.rax); usleep(150000);
-    memset(&regs, 0, sizeof(regs));
-    regs.rip = offsets.justreturn;
-    regs.rax = 0x3333;
-    run_in_kernel_rop(&regs, td_chain);
-    klog_printf("kstuff-ng: RIK7c justreturn ok rax=0x%lx\n", (unsigned long)regs.rax); usleep(150000);
+    klog_printf("kstuff-ng: RIK7d sysA=0x%lx/0x%lx sysB=0x%lx/0x%lx\n",
+        (unsigned long)kread8(kdata_base + 0x1ba950), (unsigned long)kread8(kdata_base + 0x1ba958),
+        (unsigned long)kread8(kdata_base + 0x1baa30), (unsigned long)kread8(kdata_base + 0x1baa38)); usleep(150000);
+    klog_printf("kstuff-ng: RIK7e miniA=0x%lx/0x%lx miniB=0x%lx/0x%lx\n",
+        (unsigned long)kread8(kdata_base + 0xf55168), (unsigned long)kread8(kdata_base + 0xf55170),
+        (unsigned long)kread8(kdata_base + 0xf55248), (unsigned long)kread8(kdata_base + 0xf55250)); usleep(150000);
+    uint64_t malloc_cand = kdata_base - 0xbb400;
+    klog_printf("kstuff-ng: RIK7f malloc_cand=0x%lx\n", (unsigned long)malloc_cand); usleep(150000);
     for(int i = 0; i < 2; i++)
     {
         memset(&regs, 0, sizeof(regs));
-        regs.rip = offsets.malloc;
+        regs.rip = malloc_cand;
         regs.rdi = 0x100;
         regs.rsi = offsets.M_something;
-        regs.rdx = 1; /* M_NOWAIT: IF is clear for the whole call */
+        regs.rdx = 1;
         run_in_kernel_rop(&regs, td_chain);
         klog_printf("kstuff-ng: RIK8.%d kernel malloc(0x100) = 0x%llx\n", i, regs.rax); usleep(150000);
     }
