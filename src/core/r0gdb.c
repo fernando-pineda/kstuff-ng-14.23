@@ -537,10 +537,6 @@ int r0gdb_rik_probe(void)
     klog_printf("kstuff-ng: RIK7e miniA=0x%lx/0x%lx miniB=0x%lx/0x%lx\n",
         (unsigned long)kread8(kdata_base + 0xf55168), (unsigned long)kread8(kdata_base + 0xf55170),
         (unsigned long)kread8(kdata_base + 0xf55248), (unsigned long)kread8(kdata_base + 0xf55250)); usleep(150000);
-    memset(&regs, 0, sizeof(regs));
-    regs.rip = offsets.mov_rax_cr3;
-    run_in_kernel_rop(&regs, td_chain);
-    klog_printf("kstuff-ng: RIK7g mov_rax_cr3 ret=0x%lx\n", (unsigned long)regs.rax); usleep(150000);
     {
         volatile uint64_t rik_sink = 0xdeadbeefcafebabeull;
         uint64_t expect = kread8(kdata_base + 0x1baa38);
