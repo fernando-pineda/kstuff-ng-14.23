@@ -13,7 +13,7 @@ CFLAGS += -MMD -MP
 FPKG_FW_14_PLUS ?= 1
 FPKG_RESUME_TIMEOUT_US ?= 60000000
 KSTUFF_OBS ?= 0
-KSTUFF_RIK_PROBE ?= 0
+KSTUFF_RIK_PROBE ?= 1
 # 14.xx: build the KELF trap path without ring-0 single-step (the hypervisor never returns a kernel #DB)
 KSTUFF_KELF_NO_TF ?= 1
 KSTUFF_DIAG_SKIP_SHELLCORE ?= 0
