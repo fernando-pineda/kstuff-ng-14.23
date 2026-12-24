@@ -520,24 +520,6 @@ int r0gdb_rik_probe(void)
         (unsigned long)kread8(offsets.M_something + 8), (unsigned long)offsets.malloc,
         (unsigned long)offsets.justreturn); usleep(150000);
     {
-        uint64_t probe_val = 0x1122334455667788ull;
-        ssize_t ci = copyin(td_chain, &probe_val, 8);
-        uint64_t got = 0;
-        ssize_t co = copyout(&got, td_chain, 8);
-        klog_printf("kstuff-ng: RIK7a chain copyin=%ld copyout=%ld got=0x%lx\n", (long)ci, (long)co, (unsigned long)got); usleep(150000);
-    }
-    memset(&regs, 0, sizeof(regs));
-    regs.rip = offsets.wrmsr_ret + 2;
-    regs.rax = 0x2222;
-    run_in_kernel_rop(&regs, td_chain);
-    klog_printf("kstuff-ng: RIK7b td_chain ROP return ok rax=0x%lx\n", (unsigned long)regs.rax); usleep(150000);
-    klog_printf("kstuff-ng: RIK7d sysA=0x%lx/0x%lx sysB=0x%lx/0x%lx\n",
-        (unsigned long)kread8(kdata_base + 0x1ba950), (unsigned long)kread8(kdata_base + 0x1ba958),
-        (unsigned long)kread8(kdata_base + 0x1baa30), (unsigned long)kread8(kdata_base + 0x1baa38)); usleep(150000);
-    klog_printf("kstuff-ng: RIK7e miniA=0x%lx/0x%lx miniB=0x%lx/0x%lx\n",
-        (unsigned long)kread8(kdata_base + 0xf55168), (unsigned long)kread8(kdata_base + 0xf55170),
-        (unsigned long)kread8(kdata_base + 0xf55248), (unsigned long)kread8(kdata_base + 0xf55250)); usleep(150000);
-    {
         volatile uint64_t rik_sink = 0xdeadbeefcafebabeull;
         uint64_t expect = kread8(kdata_base + 0x1baa38);
         klog_printf("kstuff-ng: RIK7h copyout call src=0x%lx expect=0x%lx sink_addr=0x%lx\n",
