@@ -519,21 +519,15 @@ int r0gdb_rik_probe(void)
         (unsigned long)offsets.M_something, (unsigned long)kread8(offsets.M_something),
         (unsigned long)kread8(offsets.M_something + 8), (unsigned long)offsets.malloc,
         (unsigned long)offsets.justreturn); usleep(150000);
-    {
-        volatile uint64_t rik_sink = 0xdeadbeefcafebabeull;
-        uint64_t expect = kread8(kdata_base + 0x1baa38);
-        klog_printf("kstuff-ng: RIK7h copyout call src=0x%lx expect=0x%lx sink_addr=0x%lx\n",
-            (unsigned long)(kdata_base + 0x1baa38), (unsigned long)expect, (unsigned long)(uintptr_t)&rik_sink); usleep(150000);
-        memset(&regs, 0, sizeof(regs));
-        regs.rip = offsets.copyout;
-        regs.rdi = kdata_base + 0x1baa38;
-        regs.rsi = (uint64_t)(uintptr_t)&rik_sink;
-        regs.rdx = 8;
-        run_in_kernel_rop(&regs, td_chain);
-        klog_printf("kstuff-ng: RIK7i copyout ret=0x%lx val=0x%lx ok=%d\n",
-            (unsigned long)regs.rax, (unsigned long)rik_sink, rik_sink == expect ? 1 : 0); usleep(150000);
-    }
-
+    uint64_t cand = kdata_base - 0xbb460;
+    klog_printf("kstuff-ng: RIK8 cand=0x%lx\n", (unsigned long)cand); usleep(150000);
+    memset(&regs, 0, sizeof(regs));
+    regs.rip = cand;
+    regs.rdi = 0x100;
+    regs.rsi = offsets.M_something;
+    regs.rdx = 1;
+    run_in_kernel_rop(&regs, td_chain);
+    klog_printf("kstuff-ng: RIK8 ret=0x%lx\n", (unsigned long)regs.rax); usleep(150000);
     r0gdb_restore_gates();
     init_run = 0;
     klog_printf("kstuff-ng: RIK6 gates restored\n"); usleep(150000);
