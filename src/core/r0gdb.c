@@ -515,6 +515,27 @@ int r0gdb_rik_probe(void)
     copyout(&rsp0, offsets.tss_array + (uint64_t)cpu * 0x68 + 4, sizeof(rsp0));
     uint64_t td_chain = ((rsp0 - 0x2000) & ~0xfull) | 8;
     klog_printf("kstuff-ng: RIK7 rsp0=0x%lx td_chain=0x%lx\n", (unsigned long)rsp0, (unsigned long)td_chain); usleep(150000);
+    klog_printf("kstuff-ng: RIK7 M_something=0x%lx q0=0x%lx q8=0x%lx malloc=0x%lx justreturn=0x%lx\n",
+        (unsigned long)offsets.M_something, (unsigned long)kread8(offsets.M_something),
+        (unsigned long)kread8(offsets.M_something + 8), (unsigned long)offsets.malloc,
+        (unsigned long)offsets.justreturn); usleep(150000);
+    {
+        uint64_t probe_val = 0x1122334455667788ull;
+        ssize_t ci = copyin(td_chain, &probe_val, 8);
+        uint64_t got = 0;
+        ssize_t co = copyout(&got, td_chain, 8);
+        klog_printf("kstuff-ng: RIK7a chain copyin=%ld copyout=%ld got=0x%lx\n", (long)ci, (long)co, (unsigned long)got); usleep(150000);
+    }
+    memset(&regs, 0, sizeof(regs));
+    regs.rip = offsets.wrmsr_ret + 2;
+    regs.rax = 0x2222;
+    run_in_kernel_rop(&regs, td_chain);
+    klog_printf("kstuff-ng: RIK7b td_chain ROP return ok rax=0x%lx\n", (unsigned long)regs.rax); usleep(150000);
+    memset(&regs, 0, sizeof(regs));
+    regs.rip = offsets.justreturn;
+    regs.rax = 0x3333;
+    run_in_kernel_rop(&regs, td_chain);
+    klog_printf("kstuff-ng: RIK7c justreturn ok rax=0x%lx\n", (unsigned long)regs.rax); usleep(150000);
     for(int i = 0; i < 2; i++)
     {
         memset(&regs, 0, sizeof(regs));
