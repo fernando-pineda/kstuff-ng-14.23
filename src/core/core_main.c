@@ -1797,6 +1797,89 @@ static int diag_map_2m(uint64_t dmap, uint64_t cr3, uint64_t phys, uint64_t* map
     return 0;
 }
 
+
+#if KSTUFF_DIAG_EARLYTEXT
+static void diag_early_text_dump(void)
+{
+    uint64_t kp = kdata_base + 0x2e98ff8;
+    for(int i = 0; i < 8; i++)
+        klog_printf("EARLYTXT kp+%02x=0x%lx\n", i * 8, (unsigned long)kread8(kp + i * 8));
+    uint64_t p0 = kread8(kp + 0x20), p1 = kread8(kp + 0x28);
+    uint64_t dmap = p0 - p1, cr3 = p1;
+    klog_printf("EARLYTXT dmap=0x%lx cr3=0x%lx\n", (unsigned long)dmap, (unsigned long)cr3);
+    uint64_t text_va = kdata_base - 0xce0000;
+    uint64_t phys = virt2phys(text_va, 0, dmap, cr3);
+    klog_printf("EARLYTXT text_va=0x%lx phys=0x%lx\n", (unsigned long)text_va, (unsigned long)phys);
+    if(phys == UINT64_MAX || !dmap || cr3 < 0x1000)
+        return;
+    for(uint64_t off = 0; off < 0xce0000; off += 0x200000)
+    {
+        uint64_t p = virt2phys(text_va + off, 0, dmap, cr3);
+        if(p == UINT64_MAX)
+        {
+            klog_printf("EARLYTXT virt2phys fail off=0x%lx\n", (unsigned long)off);
+            return;
+        }
+        int mr = diag_map_2m(dmap, cr3, p, 0);
+        if(mr)
+        {
+            klog_printf("EARLYTXT map2m fail off=0x%lx mr=%d\n", (unsigned long)off, mr);
+            return;
+        }
+    }
+    uint8_t probe[32];
+    memset(probe, 0, sizeof(probe));
+    ssize_t pr = copyout(probe, dmap + phys, sizeof(probe));
+    char phex[65];
+    for(size_t j = 0; j < sizeof(probe); j++)
+        snprintf(phex + j * 2, 3, "%02x", probe[j]);
+    klog_printf("EARLYTXT probe r=%zd bytes=%s\n", pr, phex);
+    if(pr != (ssize_t)sizeof(probe))
+        return;
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    if(fd < 0)
+    {
+        klog_printf("EARLYTXT socket fail errno=%d\n", errno);
+        return;
+    }
+    struct sockaddr_in sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sin_family = AF_INET;
+    sa.sin_port = htons(9999);
+    sa.sin_addr.s_addr = htonl((192u << 24) | (168u << 16) | (1u << 8) | 153u);
+    int cr = connect(fd, (const struct sockaddr*)&sa, sizeof(sa));
+    klog_printf("EARLYTXT connect r=%d errno=%d\n", cr, errno);
+    if(!cr)
+    {
+        const uint64_t text_size = 0xce0000;
+        char hdr[16];
+        memcpy(hdr, "K1442TXT", 8);
+        memcpy(hdr + 8, &text_size, 8);
+        int ok = diag_send_all(fd, hdr, sizeof(hdr)) ? 0 : 1;
+        static uint8_t chunk[0x8000];
+        uint64_t off = 0;
+        while(ok && off < text_size)
+        {
+            size_t n = text_size - off;
+            if(n > sizeof(chunk))
+                n = sizeof(chunk);
+            if(phys_copyout(chunk, text_va + off, n, dmap, cr3) ||
+               diag_send_all(fd, chunk, n))
+            {
+                klog_printf("EARLYTXT fail off=0x%lx\n", (unsigned long)off);
+                ok = 0;
+                break;
+            }
+            off += n;
+            if((off & 0x1fffff) == 0)
+                klog_printf("EARLYTXT sent 0x%lx\n", (unsigned long)off);
+        }
+        klog_printf("EARLYTXT dump done ok=%d bytes=0x%lx\n", ok, (unsigned long)off);
+    }
+    close(fd);
+}
+#endif
+
 static void ctl_reply(int fd, const char* fmt, ...)
 {
     char out[2048];
@@ -2188,6 +2271,10 @@ int core_main(void* ds, int a, int b, uintptr_t c, uintptr_t d)
         return 1;
     }
     klog_printf("kstuff-ng: kekcall ok\n");
+#if KSTUFF_DIAG_EARLYTEXT
+    diag_early_text_dump();
+    return 1;
+#endif
 
 #ifdef KSTUFF_BISECT_VARIANT_A
     /* --- ASYNC-BISECT VARIANT A: skip all copyouts/IDT/fwver. --- */
