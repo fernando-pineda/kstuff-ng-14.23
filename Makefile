@@ -18,9 +18,9 @@ KSTUFF_OBS ?= 0
 KSTUFF_RIK_PROBE ?= 0
 # 14.xx: build the KELF trap path without ring-0 single-step (the hypervisor never returns a kernel #DB)
 KSTUFF_KELF_NO_TF ?= 1
-KSTUFF_DIAG_SKIP_SHELLCORE ?= 0
+KSTUFF_DIAG_SKIP_SHELLCORE ?= 1
 # Diagnostic build: mirror klog_printf to stdout (seen on the elfldr TCP connection).
-KSTUFF_DIAG_STDOUT ?= 0
+KSTUFF_DIAG_STDOUT ?= 1
 # Diagnostic build: read kernel text through the direct-map physical alias and stream it to the host.
 KSTUFF_DIAG_TEXTDUMP ?= 0
 # Diagnostic markers written from KELF/UELF into shared_area.diag_marker.
