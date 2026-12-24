@@ -519,7 +519,7 @@ int r0gdb_rik_probe(void)
         (unsigned long)offsets.M_something, (unsigned long)kread8(offsets.M_something),
         (unsigned long)kread8(offsets.M_something + 8), (unsigned long)offsets.malloc,
         (unsigned long)offsets.justreturn); usleep(150000);
-    uint64_t cand = kdata_base - 0xbb460;
+    uint64_t cand = kdata_base - 0xb8910;
     klog_printf("kstuff-ng: RIK8 cand=0x%lx\n", (unsigned long)cand); usleep(150000);
     memset(&regs, 0, sizeof(regs));
     regs.rip = cand;
